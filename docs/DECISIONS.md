@@ -81,3 +81,13 @@ do again.
   ktlint 1.8.0, Astro 7.4.4, Starlight 0.42.8, Node 24 LTS. GitHub Actions: checkout v7, setup-java v6,
   gradle/actions v6, setup-node v7, configure-pages v6, upload-pages-artifact v5, deploy-pages v5.
 - Known deprecation: Spotless calls `Configuration.setVisible`, deprecated for Gradle 11. It is inside the plugin.
+
+## D12. `verifyExercise` runs all tests of the chapter
+
+- Before, `verifyExercise -Psection=X` ran only the tests of X. So the rule "earlier sections pass" was never checked.
+- The miss: the RED commit of ch01-s2 step 5 put a ch01-s2 `exercise` region in `Tensor.init`. Its `TODO()` was on the
+  path of every test. In the starters of ch01-s1 and ch01-s2, all ch01-s1 tests failed, and CI stayed green.
+- Now the verifier runs all tests of the chapter. It also fails when a test of the target section first hits the
+  `TODO()` of a later section.
+- AGENTS.md and CONTRIBUTING.md stated the marker rule in reverse ("section M and later"). The correct rule: a region
+  of section M becomes `TODO()` in the starters of section M and of the earlier sections.

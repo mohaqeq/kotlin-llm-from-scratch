@@ -5,7 +5,7 @@ The website has the guide for each section: <https://mohaqeq.github.io/kotlin-ll
 
 ## Prerequisites
 
-- JDK 25. If Gradle does not find it, Gradle downloads it.
+- JDK 25. If Gradle does not find it, Gradle downloads it. To start Gradle, you need a JDK 17 or later on the `PATH`.
 - Git.
 - An IDE with Kotlin support (optional), for example IntelliJ IDEA.
 
@@ -56,7 +56,7 @@ As an alternative, switch to the starter branch: `git switch start/ch01-s1`.
 ./gradlew :core:test -Pmode=exercise -Psection=ch01-s1
 ```
 
-- Without `-Pmode=exercise`, Gradle runs the tests on the solution.
+- Without `-Pmode=exercise`, Gradle runs the tests on the solution, unless `local.properties` sets the mode.
 - Without `-Psection`, Gradle runs the tests of all sections of the module.
 - To use exercise mode in your IDE too, create `local.properties` in the repository root with the line `mode=exercise`.
   This file is git-ignored.
@@ -81,8 +81,8 @@ As an alternative, switch to the starter branch: `git switch start/ch01-s1`.
 ## Run the demo of a section
 
 ```sh
-./gradlew :core:run -Psection=1
-./gradlew :chapters:ch03-attention:run -Psection=4 -Pmode=exercise   # on your code
+./gradlew :core:run -Psection=1 -Pmode=exercise   # on your code
+./gradlew :core:run -Psection=1                   # on the solution
 ```
 
 If the code still has a `TODO()`, the demo tells you what to implement.

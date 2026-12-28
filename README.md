@@ -44,7 +44,7 @@ Progress: see [PROGRESS.md](PROGRESS.md).
 
 ## Requirements
 
-- JDK 25 (Gradle downloads it if it is not installed).
+- JDK 25 (Gradle downloads it if it is not installed). To start Gradle, you need a JDK 17 or later on the `PATH`.
 - Node.js 24 only if you want to build the site locally (`cd site && npm ci && npm run dev`).
 
 ## Credits

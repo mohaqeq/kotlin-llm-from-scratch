@@ -8,7 +8,8 @@ Thank you for your interest. Read [HOW-TO-LEARN.md](HOW-TO-LEARN.md) first. It e
 2. Mark the code that a learner writes with exercise markers (see below).
 3. After you change `src/main`, run `./gradlew resetExercise` and commit the changed `src/exercise` files.
    CI fails if `src/exercise` is not the generated starter state.
-4. Run `./gradlew build` and `./gradlew verifyExercise -Psection=<id>` for each section that you changed.
+4. Run `./gradlew build` and `./gradlew verifyExercise -Psection=<id>` for each section of the chapter that has tests.
+   Then run `./gradlew resetExercise` without `-Psection`: the committed starter is the first section of each chapter.
 5. Keep the code formatted. A local build formats `src/main` and `src/test` automatically (Spotless with ktlint,
    rules in `.editorconfig`). You can also run `./gradlew spotlessApply`. CI fails on unformatted code.
    Compiler warnings fail the build too.
@@ -24,8 +25,13 @@ fun numel(): Int {
 }
 ```
 
-For section `ch01-s1` and all later sections of the same chapter, the generator replaces the region with
-`TODO("ch01-s1: Multiply all dimensions of the shape.")`. For an earlier section, it keeps the code.
+In the starter of section `ch01-s1`, the generator replaces the region with
+`TODO("ch01-s1: Multiply all dimensions of the shape.")`. A region of a later section, for example `ch01-s3`, becomes
+a `TODO()` in the starters of `ch01-s3` and of all earlier sections. The starters of later sections keep the code,
+because each starter contains the solution of all earlier sections.
 
 Use `// <solution-only ch01-s1>` … `// </solution-only>` for code that must not appear in the starter at all,
-for example a private helper of the solution.
+for example a private helper of the solution. The generator removes it in the same starters.
+
+A region must not be on the path of a test of an earlier section, for example in `init`. Its `TODO()` would break
+the earlier tests. `./gradlew verifyExercise -Psection=<id>` runs all tests of the chapter and fails in this case.

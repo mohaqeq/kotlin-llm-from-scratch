@@ -96,9 +96,15 @@ site/                       tutorial site; pages in site/src/content/docs/chNN/
 - **Dependencies.** Each module depends on `main` (the solution) of all earlier chapters. The plugin adds them from
   `Curriculum.kt`. A learner's Ch 4 work never depends on the learner's Ch 3 work.
 - **Exercise markers** in `src/main`:
-  - `// <exercise chNN-sM> hint` … `// </exercise>` becomes `TODO("chNN-sM: hint")` in the starter of section M and
-    later. Earlier sections keep the code.
-  - `// <solution-only chNN-sM>` … `// </solution-only>` is removed in the starter of section M and later.
+  - `// <exercise chNN-sM> hint` … `// </exercise>` becomes `TODO("chNN-sM: hint")` in the starter of section M and in
+    the starters of the **earlier** sections of the chapter. The starters of later sections keep the code, because
+    they contain the solution of all earlier sections.
+  - `// <solution-only chNN-sM>` … `// </solution-only>` is removed in the same starters (section M and earlier).
+  - **A region of section M must not be on the path of a test of an earlier section**, for example in `init` or in
+    a helper that every operation calls. Its `TODO()` then breaks the earlier tests in the starters of section M and
+    of the earlier sections. To change an earlier behaviour, put the new region on a path that only the new tests
+    reach. `verifyExercise` runs all tests of the chapter and fails in this case. (A ch01-s2 region in `Tensor.init`
+    broke all ch01-s1 tests in two starters.)
   - `exercise` markers go **inside** a function body, around complete statements. For a stored property use
     `val x = run { // <exercise ...> ... // </exercise> }`. A marker around a declaration breaks the starter.
   - **Every private helper** that the solution adds needs `solution-only` markers. `verifyExercise` cannot detect
@@ -110,8 +116,9 @@ site/                       tutorial site; pages in site/src/content/docs/chNN/
   state is always the **first** section of each chapter. So the last command before `git commit` is
   `./gradlew resetExercise` **without** `-Psection`. (This broke CI on three ch01-s2 pushes.)
 - After every push, check CI: `gh run list --limit 3`, or `gh run watch <id> --exit-status`.
-- `verifyExercise` rules: the starter compiles; tests of earlier sections pass; tests of the section fail, and only
-  with `NotImplementedError` (directly, or as `Caused by:` of an assertion error, for example inside `shouldThrow`).
+- `verifyExercise` runs all tests of the chapter. Its rules: the starter compiles; tests of earlier sections pass;
+  tests of the section fail, and only with `NotImplementedError` (directly, or as `Caused by:` of an assertion error,
+  for example inside `shouldThrow`), and the first `TODO()` is one of the section, not of a later section.
   In shell chains, check its **exit code**, never its output text, before you commit or push.
 - Gradle build cache is off, so learners always see the tests run. `verifyExercise` always reruns tests.
 

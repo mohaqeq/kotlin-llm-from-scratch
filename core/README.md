@@ -8,7 +8,7 @@ Guide: <https://mohaqeq.github.io/kotlin-llm-from-scratch/ch01/>
 | Section | Topic                                    | Start                                                 |
 | ------- | ---------------------------------------- | ----------------------------------------------------- |
 | ch01-s1 | Tensor basics                            | [sections/ch01-s1/START.md](sections/ch01-s1/START.md) |
-| ch01-s2 | Element-wise operations and broadcasting | planned                                               |
+| ch01-s2 | Element-wise operations and broadcasting | [sections/ch01-s2/START.md](sections/ch01-s2/START.md) (in progress) |
 | ch01-s3 | Matrix multiplication and reductions     | planned                                               |
 | ch01-s4 | Reverse-mode autograd                    | planned                                               |
 | ch01-s5 | Linear layer and SGD                     | planned                                               |

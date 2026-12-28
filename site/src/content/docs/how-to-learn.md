@@ -7,7 +7,7 @@ Each section of this tutorial is a small TDD project. You write the code. The te
 
 ## What you need
 
-- JDK 25. Gradle downloads it if you do not have it.
+- JDK 25. Gradle downloads it if you do not have it. To start Gradle, you need a JDK 17 or later on the `PATH`.
 - Git.
 - An IDE with Kotlin support, for example IntelliJ IDEA. This is optional.
 
@@ -57,7 +57,7 @@ Write your code in `src/exercise/kotlin`. Then run the tests of the section on y
 ./gradlew :core:test -Pmode=exercise -Psection=ch01-s1
 ```
 
-Without `-Pmode=exercise`, Gradle runs the tests on the solution.
+Without `-Pmode=exercise`, Gradle runs the tests on the solution, unless `local.properties` sets the mode.
 To use exercise mode in your IDE too, create the file `local.properties` in the repository root with this line:
 
 ```properties
@@ -77,7 +77,8 @@ git diff ch01-s1-step1-red ch01-s1-step1-green
 ## Run the demo of a section
 
 ```sh
-./gradlew :core:run -Psection=1
+./gradlew :core:run -Psection=1 -Pmode=exercise   # on your code
+./gradlew :core:run -Psection=1                   # on the solution
 ```
 
 If your code still has a `TODO()`, the demo tells you what to implement.

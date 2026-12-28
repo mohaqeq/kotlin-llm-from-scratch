@@ -27,7 +27,8 @@ In the examples, the section is `ch01-s1` and the module is `:core`. Replace the
    ```
 
    Then the test fails with `NotImplementedError`, not with a compile error. A getter must not throw from a stored
-   property initializer: it would break every earlier test.
+   property initializer: it would break every earlier test. For the same reason, a new region must not be on the
+   path of an earlier test (for example in `init`): put it where only the new tests go.
 4. Add the test name to `sections/chNN-sM/START.md` ("Tests to make green, in order").
 5. Run the tests. Show the RED output to the owner.
 6. Run `./gradlew verifyExercise -Psection=<id>` for **every section of the chapter that has tests**. Continue only if
