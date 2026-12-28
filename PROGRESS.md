@@ -8,7 +8,7 @@ Agents: read [AGENTS.md](AGENTS.md) for the rules and [docs/WORKFLOW.md](docs/WO
 - **Section:** ch01-s2 Element-wise operations and broadcasting is **in progress**. Steps 1-5 are green (tags
   `ch01-s2-step1-red` … `ch01-s2-step5-green`): `plus` for equal shapes (also views), `broadcastShapes`, and views
   with a stride of 0 in `Tensor.init`. `START.md`, the demo and a site page stub exist.
-- **Local, not pushed:** the fixes of the review of 2026-12-28 (see the session log), unless the log says otherwise.
+- **Local, not pushed:** nothing.
 - **Next action:** step 6 of ch01-s2 (docs/WORKFLOW.md, section 2):
   1. Explain how broadcasting makes a view: a stretched dimension gets stride 0, so no value is copied.
   2. Write the RED test for `broadcastTo(vararg shape)`: a view with stride 0 in each stretched dimension.
@@ -113,7 +113,7 @@ Legend: `[x]` done (tests green, guide written, starter branch made), `[~]` in p
 
 - ch01-s1 steps 10-14 green: reshape as a view, strides as a constructor parameter, transpose, contiguous, reshape of
   non-contiguous views, toString. Property tests added.
-- The owner asked for the solutions of step 14 (toString) and of the property tests; the agent wrote them.
+- Step 14 (toString) and the property tests: the owner asked for the solutions instead of two own attempts.
 - Tooling: Spotless + ktlint (auto-format on local compile), compiler warnings as errors; detekt rejected (no stable
   release for Kotlin 2.4).
 - Site: headings in JetBrains Mono, as on the owner's blog.
