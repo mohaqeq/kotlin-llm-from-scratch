@@ -7,15 +7,20 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * Reads the JUnit XML results of a test run on a starter state and checks the rules:
  *
- * - Tests of earlier sections pass (the starter has their solution).
+ * - Tests of earlier sections pass (the starter has their solution). So no TODO() of a later
+ *   section may be on the path of an earlier test, for example in `init`.
  * - Tests of the target section fail, and only with NotImplementedError (from TODO()),
- *   directly or as the cause of an assertion error.
+ *   directly or as the cause of an assertion error. The first TODO() is one of the target section.
  *   At least one of them fails, so the exercise is not solved already.
  * - Tests of later sections pass or fail with NotImplementedError.
  */
 object ExerciseVerifier {
     private const val TODO_ERROR = "kotlin.NotImplementedError"
     private val sectionOfClass = Regex("""^llm\.ch(\d{2})\.s(\d+)\.""")
+
+    /** StarterGenerator writes `TODO("chNN-sM: hint")`; Kotlin adds the prefix of NotImplementedError. */
+    private val generatedTodo =
+        Regex("""${Regex.escape(TODO_ERROR)}: An operation is not implemented: (ch\d{2}-s\d+):""")
 
     private data class Case(
         val className: String,
@@ -27,6 +32,10 @@ object ExerciseVerifier {
         /** TODO() failed here: directly, or as the cause of an assertion error (for example in shouldThrow). */
         val isTodo: Boolean
             get() = failureType == TODO_ERROR || "Caused by: $TODO_ERROR" in failureText
+
+        /** The section in the message of the first generated TODO(), for example `ch01-s2`; null if none. */
+        val todoSection: String?
+            get() = generatedTodo.find(failureText)?.groupValues?.get(1)
     }
 
     fun verify(resultsDir: File, target: SectionId) {
@@ -45,6 +54,10 @@ object ExerciseVerifier {
 
                 section == target && c.failureType != null && !c.isTodo ->
                     problems += "$label: must fail only with $TODO_ERROR, but failed with ${c.failureType}"
+
+                // A TODO() of a later section is on the path: the learner cannot finish the target section alone.
+                section == target && c.isTodo && c.todoSection.let { it != null && it != target.toString() } ->
+                    problems += "$label: fails with the TODO() of ${c.todoSection}, not of $target"
 
                 section > target && c.failureType != null && !c.isTodo ->
                     problems += "$label: later section failed with ${c.failureType}"

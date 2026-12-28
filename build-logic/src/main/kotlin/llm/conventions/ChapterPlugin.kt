@@ -41,19 +41,27 @@ class ChapterPlugin : Plugin<Project> {
 
         val taskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
         val mode = resolveMode(taskNames)
-        val requested = providers.gradleProperty("section").orNull?.let {
+        // -Psection=ch03-s2 names one section. A bare number, such as -Psection=2, names that section in each
+        // chapter that has it; a chapter with fewer sections does nothing.
+        val sectionText = providers.gradleProperty("section").orNull
+        val shortForm = sectionText != null && SectionId.parse(sectionText) == null
+        val requested = sectionText?.let {
             SectionId.parse(it, chapter.number)
                 ?: throw GradleException("Bad -Psection=$it. Use a form like ch03-s2 (or 2 inside one module).")
         }
         if (requested == null && taskNames.any { it == "startSection" || it == "verifyExercise" }) {
             throw GradleException("Give the section, for example: ./gradlew startSection -Psection=ch01-s1")
         }
-        if (requested != null && requested.chapter == chapter.number &&
-            requested.section !in 1..chapter.sections.size
-        ) {
-            throw GradleException("Chapter ${chapter.number} has sections 1..${chapter.sections.size}, not $requested")
+        if (requested != null && !shortForm) {
+            val sections = Curriculum.byNumber(requested.chapter)?.sections?.size ?: 0
+            if (requested.section !in 1..sections) throw GradleException("Curriculum.kt has no section $requested")
         }
-        val isTarget = requested == null || requested.chapter == chapter.number
+        if (requested != null && shortForm && Curriculum.chapters.none { requested.section in 1..it.sections.size }) {
+            throw GradleException("No chapter has a section ${requested.section}")
+        }
+        val inThisChapter = requested != null && requested.chapter == chapter.number &&
+            requested.section in 1..chapter.sections.size
+        val isTarget = requested == null || inThisChapter
 
         val kotlin = extensions.getByType<KotlinJvmProjectExtension>()
         kotlin.jvmToolchain(25)
@@ -114,7 +122,8 @@ class ChapterPlugin : Plugin<Project> {
                 testClassesDirs = exerciseTest.output.classesDirs
                 classpath = exerciseTest.runtimeClasspath
             }
-            requested?.let { filter.includeTestsMatching("${it.packageName}.*") }
+            // verifyExercise runs all tests of the chapter: it must see that earlier sections pass.
+            if (!verifying) requested?.let { filter.includeTestsMatching("${it.packageName}.*") }
             ignoreFailures = verifying
             // The verifier must read results of a fresh run, never old ones.
             if (verifying) outputs.upToDateWhen { false }
@@ -125,7 +134,7 @@ class ChapterPlugin : Plugin<Project> {
         }
 
         // --- run -Psection=N ----------------------------------------------------
-        val runSection = requested?.takeIf { it.chapter == chapter.number } ?: chapter.section(1)
+        val runSection = requested?.takeIf { inThisChapter } ?: chapter.section(1)
         extensions.getByType<JavaApplication>().apply {
             mainClass.set(runSection.mainClass)
             applicationDefaultJvmArgs = listOf("-Xmx4g")
@@ -137,7 +146,7 @@ class ChapterPlugin : Plugin<Project> {
         }
 
         // --- Learning tasks -----------------------------------------------------
-        val target = requested?.takeIf { it.chapter == chapter.number } ?: chapter.section(1)
+        val target = requested?.takeIf { inThisChapter } ?: chapter.section(1)
         val solutionFolder = file(solutionDir)
         val exerciseFolder = file(exerciseDir)
         val exerciseFolderName = exerciseFolder.relativeTo(rootDir).invariantSeparatorsPath
@@ -155,14 +164,14 @@ class ChapterPlugin : Plugin<Project> {
         tasks.register("startSection") {
             group = "learning"
             description = "Resets the exercise of -Psection and runs its tests (they fail: RED)."
-            enabled = requested?.chapter == chapter.number
+            enabled = inThisChapter
             if (enabled) dependsOn(reset, "test")
         }
 
         tasks.register("verifyExercise") {
             group = "verification"
             description = "Checks that the starter state of -Psection compiles and fails only with TODO()."
-            enabled = requested?.chapter == chapter.number
+            enabled = inThisChapter
             if (enabled) dependsOn(reset, "test")
             val results = layout.buildDirectory.dir("test-results/test")
             doLast { ExerciseVerifier.verify(results.get().asFile, requested!!) }
