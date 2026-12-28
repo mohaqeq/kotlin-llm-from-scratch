@@ -10,6 +10,7 @@ fun runSection(id: String, title: String, body: () -> Unit) {
         body()
     } catch (e: NotImplementedError) {
         println("TODO: " + (e.message ?: "").removePrefix("An operation is not implemented: "))
-        println("Make the tests green first: ./gradlew startSection -Psection=$id")
+        // Not startSection: it resets src/exercise and deletes the learner's work.
+        println("Make the tests green first: ./gradlew test -Pmode=exercise -Psection=$id")
     }
 }
