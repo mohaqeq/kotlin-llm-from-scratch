@@ -5,17 +5,32 @@ Agents: read [AGENTS.md](AGENTS.md) for the rules and [docs/WORKFLOW.md](docs/WO
 
 ## Current state and next action
 
-- **Section:** ch01-s1 Tensor basics is **done**: 14 TDD steps (tags `ch01-s1-step1-red` … `ch01-s1-step14-green`),
-  property tests, `START.md`, demo, guide page (`site/src/content/docs/ch01/s1-tensor-basics.mdx`), branch
-  `start/ch01-s1`.
-- **Local, not pushed:** nothing.
-- **Next action:** start ch01-s2 "Element-wise operations and broadcasting" (docs/WORKFLOW.md, section 2):
-  1. Explain element-wise operations and broadcasting (shapes, the rules, a shape table).
-  2. Write the first RED test in `core/src/test/kotlin/llm/ch01/s2/` (for example `a + b` for two tensors of the same
-     shape), with a skeleton in `Tensor.kt` inside `// <exercise ch01-s2>` markers.
-  3. Create `core/sections/ch01-s2/START.md`, `core/src/main/kotlin/llm/ch01/s2/Section2.kt`, and a site page stub
-     `site/src/content/docs/ch01/s2-....mdx` with `status: in-progress`.
-- **Open review points for the owner:** none.
+- **Section:** ch01-s2 Element-wise operations and broadcasting is **in progress**. Steps 1-5 are green (tags
+  `ch01-s2-step1-red` … `ch01-s2-step5-green`): `plus` for equal shapes (also views), `broadcastShapes`, and views
+  with a stride of 0 in `Tensor.init`. `START.md`, the demo and a site page stub exist.
+- **Local, not pushed:** the fixes of the review of 2026-12-28 (see the session log), unless the log says otherwise.
+- **Next action:** step 6 of ch01-s2 (docs/WORKFLOW.md, section 2):
+  1. Explain how broadcasting makes a view: a stretched dimension gets stride 0, so no value is copied.
+  2. Write the RED test for `broadcastTo(vararg shape)`: a view with stride 0 in each stretched dimension.
+  3. Then: `plus` broadcasts with `broadcastShapes` and `broadcastTo`; `minus`, `times`, `div` share one helper;
+     operations with a scalar (`t * 2.0`). Then close the section (docs/WORKFLOW.md, section 3).
+- **Open review points for the owner** (review of 2026-12-28):
+  1. `Tensor.init` checks the reachable positions only for a view with a stride of 0. Other strides only need
+     exactly `size` values, as in ch01-s1. So strides `[3, 2]` for shape `[2, 3]` with 6 values pass `init`, and
+     `get(1, 2)` then throws `ArrayIndexOutOfBoundsException`. Decide: add the general check to ch01-s1 (one new
+     ch01-s1 test), or keep it as it is.
+  2. `maxPosition` in `init` can overflow `Int`: strides `[Int.MAX_VALUE]` for shape `[3]` give -2, and `init`
+     accepts the tensor. Use `Long` or `Math.multiplyExact`/`addExact`. Write a RED test first.
+  3. `Tensor.zeros(-2, 3)` throws `NegativeArraySizeException` before `init` can reject the shape.
+  4. `contiguous()` makes a new `IntArray` for each element. Make one index array before the loop, or count the
+     index like an odometer (AGENTS.md: no allocations in hot loops).
+  5. `shape` and `strides` are public `IntArray`s. A caller can change them (`t.shape[0] = 100`), and `size` then
+     is wrong. Options: copy them in the constructor, or document that callers must not change them.
+  6. In the ch01-s1 starter, test 1 (`size`) also needs `contiguousStrides` (the default strides) and `init`. So a
+     learner cannot make the tests green in the listed order. Tell the learner in `START.md`, or change the order.
+  7. Site pages show the code of `main`, not the code of the step. The ch01-s1 page now shows the ch01-s2 checks in
+     `init` (step 3) and `positionOf` in step 6. A `ref` option for `Snippet` (read a file at a git tag) would fix
+     this for every section.
 - **Owner's editor:** VS Code set up like IntelliJ (Kotlin by JetBrains, IntelliJ keymap, Islands Dark theme with
   IntelliJ colours, JetBrains Mono). The owner runs tests with the VS Code task "Tests: section (solution)".
 
@@ -34,7 +49,7 @@ Legend: `[x]` done (tests green, guide written, starter branch made), `[~]` in p
 ## Chapter 1 · Foundations (`core/`)
 
 - [x] ch01-s1 Tensor basics
-- [ ] ch01-s2 Element-wise operations and broadcasting
+- [~] ch01-s2 Element-wise operations and broadcasting
 - [ ] ch01-s3 Matrix multiplication and reductions
 - [ ] ch01-s4 Reverse-mode autograd
 - [ ] ch01-s5 Linear layer and SGD
@@ -112,3 +127,24 @@ Legend: `[x]` done (tests green, guide written, starter branch made), `[~]` in p
 - VS Code set up like IntelliJ for the owner (extensions, keymap, theme, font, tasks, launch configurations). A secret
   gist holds the setup.
 - Next: ch01-s2 (see "Current state and next action").
+
+### 2026-11-24 to 2026-11-25
+
+- ch01-s2 steps 1-5 green: `plus` for equal shapes and views, `broadcastShapes` (also with 0), stride-0 views.
+- AGENTS.md: commit starters in the first-section state, watch CI after each push, keep algorithms efficient.
+
+### 2026-12-28
+
+- Review 1 of the repository. Fixes:
+  - `verifyExercise` ran only the tests of its section, so "earlier sections pass" was never checked. Now it runs
+    all tests of the chapter, and it fails when a test first hits the `TODO()` of a later section (D12).
+  - The ch01-s2 region in `Tensor.init` was on the path of every test. All ch01-s1 tests failed in the ch01-s1 and
+    ch01-s2 starters, and CI stayed green. Now only a view with a stride of 0 reaches the ch01-s2 region.
+  - The step-5 test now also rejects a stride-0 view that reaches past the data. Before, the test only used
+    row-major strides, so it did not test the new check.
+  - AGENTS.md and CONTRIBUTING.md stated the marker rule in reverse. Corrected.
+  - `-Psection=4` failed in every build, because chapter 6 has 3 sections. An unknown section such as `ch09-s1`
+    passed with no check. Both fixed in `ChapterPlugin`.
+  - The demo told the learner to run `startSection`, which deletes `src/exercise`. Now it names the test command.
+  - Small doc fixes: Java to start Gradle, demo on the learner's code, `broadcastShapes` KDoc for 0, `core/README.md`.
+- Next: decide the open review points, then step 6 of ch01-s2.
