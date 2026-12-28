@@ -44,10 +44,16 @@ class BroadcastTest : FunSpec({
         v.size shouldBe 6
         v.toString() shouldBe "[[1.0, 2.0, 3.0], [1.0, 2.0, 3.0]]"
 
-        // Strides that reach past the end of the data are still rejected: [1, 2] would be position 3 + 2 = 5.
+        // Row-major strides [3, 1] repeat nothing, so they still need all 6 values.
         val error = shouldThrow<IllegalArgumentException> {
             Tensor(shape = intArrayOf(2, 3), data = doubleArrayOf(1.0, 2.0, 3.0), strides = intArrayOf(3, 1))
         }
         error.message shouldContain "[2, 3]"
+
+        // A view with stride 0 must stay inside the data: [1, 2] is at position 0 + 2 * 2 = 4, but data has 3 values.
+        val reach = shouldThrow<IllegalArgumentException> {
+            Tensor(shape = intArrayOf(2, 3), data = doubleArrayOf(1.0, 2.0, 3.0), strides = intArrayOf(0, 2))
+        }
+        reach.message shouldContain "[0, 2]"
     }
 })
