@@ -24,19 +24,16 @@ class Tensor(
     }
 
     init {
-        // <exercise ch01-s1> Reject a negative dimension, then data whose length is not the size of the shape.
+        // <exercise ch01-s1> Reject a negative dimension, and strides of another length than the shape.
         require(shape.all { it >= 0 }) { "Shape must be non-negative, but was ${shape.contentToString()}" }
-        // </exercise>
-        // <exercise ch01-s2> Row-major: data has exactly size values. Other strides: every reachable position is in data.
         require(shape.size == strides.size) {
             "Shape ${shape.contentToString()} has ${shape.size} dimensions, " +
                 "but strides ${strides.contentToString()} has ${strides.size}"
         }
-        if (isContiguous) {
-            require(size == data.size) {
-                "Shape ${shape.contentToString()} needs $size values, but data has ${data.size}"
-            }
-        } else if (size > 0) {
+        // </exercise>
+        // A view with a stride of 0 repeats values, so its data can have fewer values than its size (ch01-s2).
+        if (size > 0 && 0 in strides) {
+            // <exercise ch01-s2> A stride of 0 repeats values: data needs only the positions that the view reaches.
             require(strides.all { it >= 0 }) {
                 "Strides must be non-negative, but were ${strides.contentToString()}"
             }
@@ -45,8 +42,14 @@ class Tensor(
                 "Shape ${shape.contentToString()} with strides ${strides.contentToString()} " +
                     "reaches position $maxPosition, but data has ${data.size} values"
             }
+            // </exercise>
+        } else {
+            // <exercise ch01-s1> Reject data whose length is not the size of the shape.
+            require(size == data.size) {
+                "Shape ${shape.contentToString()} needs $size values, but data has ${data.size}"
+            }
+            // </exercise>
         }
-        // </exercise>
     }
 
     /** Reads one element: `t[i, j, k]` is at position `i*strides[0] + j*strides[1] + k*strides[2]` in [data]. */
@@ -199,7 +202,7 @@ class Tensor(
 
         /**
          * The shape that [a] and [b] broadcast to. The shapes are aligned from the right. Two dimensions fit when they
-         * are equal or one of them is 1; the result has the larger one. A missing dimension counts as 1.
+         * are equal or one of them is 1; a 1 stretches to the other size, also to 0. A missing dimension counts as 1.
          * Example: [3, 1] and [1, 4] give [3, 4]. Throws IllegalArgumentException when the shapes do not fit.
          */
         fun broadcastShapes(a: IntArray, b: IntArray): IntArray {
